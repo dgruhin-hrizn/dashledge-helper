@@ -11,7 +11,7 @@ Please don't open a public issue. Use GitHub's **Report a vulnerability** on thi
 Anything that lets someone:
 
 - read readings without a valid token, or from an address that should be refused;
-- learn a token, or anything that identifies a user (names, paths, command lines, window titles);
+- learn a token, or a user's account name, home folder paths, command lines or window titles. The machine's host name and model are reported on purpose;
 - write to the machine, run code, or make the helper fetch anything;
 - slow the machine or exhaust its memory despite the limits.
 

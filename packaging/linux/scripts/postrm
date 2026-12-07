@@ -1,0 +1,10 @@
+#!/bin/sh
+# After the package goes. Its tokens and CA stay unless you purge (dpkg --purge), so
+# reinstalling keeps every paired Dashledge working. A purge removes them and the user.
+set -e
+[ -d /run/systemd/system ] && systemctl daemon-reload || true
+if [ "$1" = purge ]; then
+  rm -rf /var/lib/dashledge-helper /etc/dashledge-helper
+  userdel dashledge-helper 2>/dev/null || true
+fi
+exit 0

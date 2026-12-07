@@ -1,0 +1,30 @@
+{
+  "bootTime": 1796419557000,
+  "cpu": {
+    "brand": "Apple M5 Max",
+    "frequencyMhz": 4608,
+    "logicalCores": 18,
+    "physicalCores": 18,
+    "vendor": "Apple"
+  },
+  "hostName": "example-host",
+  "memory": {
+    "totalBytes": 137438953472
+  },
+  "missing": [
+    {
+      "reading": "disks.smart",
+      "tool": "smartmontools"
+    }
+  ],
+  "model": "Mac17,6",
+  "os": {
+    "arch": "arm64",
+    "distribution": "macos",
+    "kernel": "27.2.0",
+    "longVersion": "macOS 27.2.1",
+    "name": "Darwin",
+    "version": "27.2.1"
+  },
+  "sampledAt": 1796602513822
+}

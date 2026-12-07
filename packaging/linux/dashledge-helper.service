@@ -1,0 +1,46 @@
+# Dashledge Host Helper: read-only machine readings for Dashledge, on port 7820.
+[Unit]
+Description=Dashledge Host Helper
+Documentation=https://github.com/dgruhin-hrizn/dashledge-helper
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/dashledge-helper run
+User=dashledge-helper
+Group=dashledge-helper
+# /var/lib/dashledge-helper, owned by the service user, readable by nobody else.
+StateDirectory=dashledge-helper
+StateDirectoryMode=0700
+ConfigurationDirectory=dashledge-helper
+Restart=on-failure
+RestartSec=5
+
+# It only reads: no writes outside its state folder, no new privileges, no home folders.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=no
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+UMask=0077
+MemoryMax=128M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

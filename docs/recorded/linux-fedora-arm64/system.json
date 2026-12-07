@@ -1,0 +1,30 @@
+{
+  "bootTime": 1796598424000,
+  "cpu": {
+    "brand": null,
+    "frequencyMhz": 48,
+    "logicalCores": 8,
+    "physicalCores": 8,
+    "vendor": "ARM"
+  },
+  "hostName": "example-host",
+  "memory": {
+    "totalBytes": 16710246400
+  },
+  "missing": [
+    {
+      "reading": "disks.smart",
+      "tool": "smartmontools"
+    }
+  ],
+  "model": "Parallels ARM Virtual Machine",
+  "os": {
+    "arch": "aarch64",
+    "distribution": "fedora",
+    "kernel": "7.2.11-300.fc45.aarch64",
+    "longVersion": "Linux (Fedora Linux 45)",
+    "name": "Fedora Linux",
+    "version": "45"
+  },
+  "sampledAt": 1796602510780
+}

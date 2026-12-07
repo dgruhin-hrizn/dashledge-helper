@@ -1,0 +1,20 @@
+#!/bin/sh
+# After the .deb or .rpm installs or upgrades it: add the user, then start (or restart) the service.
+set -e
+# A unit from install.sh in /etc would override the packaged one and keep running the
+# hand-installed binary. Its tokens and CA are the same files, so only the unit has to go.
+if [ -f /etc/systemd/system/dashledge-helper.service ]; then
+  echo "An earlier hand install of Dashledge Host Helper is still in place. Remove its service and"
+  echo "binary; your pairings are kept:"
+  echo "  sudo rm /etc/systemd/system/dashledge-helper.service /usr/local/bin/dashledge-helper"
+  echo "  sudo systemctl daemon-reload && sudo systemctl restart dashledge-helper"
+fi
+if [ -d /run/systemd/system ]; then
+  systemd-sysusers /usr/lib/sysusers.d/dashledge-helper.conf
+  systemctl daemon-reload
+  systemctl enable dashledge-helper.service >/dev/null 2>&1 || true
+  systemctl restart dashledge-helper.service
+  echo "Dashledge Host Helper is running. Pair Dashledge with:"
+  echo "  sudo dashledge-helper pair --name \"<this Dashledge's name>\""
+fi
+exit 0

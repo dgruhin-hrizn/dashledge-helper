@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Check the service files
+        if: runner.os == 'Linux'
+        run: |
+          for f in packaging/linux/*.sh packaging/linux/scripts/*; do sh -n "$f"; done
+          systemd-analyze verify packaging/linux/dashledge-helper.service || true
+      - name: Check the launchd file
+        if: runner.os == 'macOS'
+        run: |
+          plutil -lint packaging/macos/com.dashledge.helper.plist
+          for f in packaging/macos/*.sh scripts/*.sh; do sh -n "$f"; done

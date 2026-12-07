@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Dashledge Host Helper: read-only machine readings for Dashledge, on port 7820. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.dashledge.helper</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/dashledge-helper</string>
+    <string>run</string>
+  </array>
+  <key>UserName</key>
+  <string>_dashledgehelper</string>
+  <key>GroupName</key>
+  <string>_dashledgehelper</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>Umask</key>
+  <integer>63</integer>
+  <key>StandardErrorPath</key>
+  <string>/Library/Logs/Dashledge Helper.log</string>
+</dict>
+</plist>

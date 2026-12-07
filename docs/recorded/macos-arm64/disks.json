@@ -1,0 +1,25 @@
+{
+  "sampledAt": 1796602513822,
+  "volumes": [
+    {
+      "availableBytes": 1347934195241,
+      "fileSystem": "apfs",
+      "kind": "ssd",
+      "mount": "/",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 3996276899840,
+      "usedBytes": 2648342704599
+    },
+    {
+      "availableBytes": 865351221248,
+      "fileSystem": "apfs",
+      "kind": "ssd",
+      "mount": "/Volumes/External",
+      "removable": true,
+      "smart": null,
+      "totalBytes": 1023999787008,
+      "usedBytes": 158648565760
+    }
+  ]
+}

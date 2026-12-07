@@ -1,0 +1,44 @@
+{
+  "cpu": {
+    "cores": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "load": {
+      "fifteen": 0.26,
+      "five": 0.53,
+      "one": 0.82
+    },
+    "percent": 0.2
+  },
+  "disk": {
+    "readBytesPerSecond": 0,
+    "writtenBytesPerSecond": 0
+  },
+  "memory": {
+    "availableBytes": 13843628032,
+    "swapTotalBytes": 8589930496,
+    "swapUsedBytes": 0,
+    "totalBytes": 16710246400,
+    "usedBytes": 2866618368
+  },
+  "network": [
+    {
+      "name": "enp0s5",
+      "receivedBytesPerSecond": 82,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "lo",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    }
+  ],
+  "sampledAt": 1796602512792
+}
