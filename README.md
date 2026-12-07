@@ -76,8 +76,8 @@ A file that doesn't parse is ignored: the helper starts with the defaults, and `
 - **Read-only.** Every endpoint is a `GET` that returns the latest sample. There is no code path that runs a program, writes outside the helper's folder, or reads a file a user owns.
 - **Tokens.** 256 random bits each. The helper stores only their SHA-256 and compares in constant time.
 - **TLS.** The helper makes its own CA at the first start and a fresh server certificate at every start. Dashledge pins that CA for the connection.
-- **Who may connect.** Loopback, private, link-local and Tailscale addresses, plus networks you allow. Anyone else gets `403` before the token is looked at.
-- **Limits.** 20 requests a second per token, bursts of 40. Wrong tokens count against the caller's address. Replies are under 256 KB. 16 requests are handled at once, and each has 10 seconds.
+- **Who may connect.** Loopback, private, link-local and Tailscale addresses, plus networks you allow. Anyone else's connection is closed before the TLS handshake, so it gets no reply at all.
+- **Limits.** 64 connections open at once; more are closed before TLS. A TLS handshake has 5 seconds. 20 requests a second per token, bursts of 40. Wrong tokens count against the caller's address. Replies are under 256 KB. 16 requests are handled at once, and each has 10 seconds.
 - **Its own user.** The service runs unprivileged, with systemd's sandboxing on Linux.
 
 Report a vulnerability as [`SECURITY.md`](SECURITY.md) says.

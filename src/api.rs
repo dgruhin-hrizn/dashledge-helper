@@ -1,6 +1,7 @@
 //! The HTTP API. Every endpoint is a `GET` that reads the latest sample; nothing here writes to
-//! the machine. Order of checks for each request: the peer's address, then the token, then the
-//! rate limit, then the handler.
+//! the machine. Before TLS, `gate` checks the caller's address and the number of open
+//! connections. Order of checks for each request: the peer's address again, then the token,
+//! then the rate limit, then the handler.
 use crate::net::{self, Cidr};
 use crate::sampler::{self, Shared};
 use crate::tokens::Store;
@@ -22,6 +23,8 @@ pub const MAX_REPLY: usize = 256 * 1024;
 /// Requests handled at once; more wait their turn.
 pub const MAX_IN_FLIGHT: usize = 16;
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+/// A TLS handshake that takes longer is dropped.
+pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct AppState {
     pub snapshot: Shared,
@@ -263,7 +266,13 @@ pub async fn serve(
     state: Arc<AppState>,
     handle: axum_server::Handle<SocketAddr>,
 ) -> std::io::Result<()> {
-    axum_server::from_tcp_rustls(listener, tls)?
+    // The gate turns strangers away and caps open connections before any TLS work.
+    let gate = crate::gate::Gate::new(state.allow.clone(), crate::gate::MAX_CONNECTIONS);
+    let acceptor = axum_server::tls_rustls::RustlsAcceptor::new(tls)
+        .handshake_timeout(HANDSHAKE_TIMEOUT)
+        .acceptor(gate);
+    axum_server::from_tcp(listener)?
+        .acceptor(acceptor)
         .handle(handle)
         .serve(router(state).into_make_service_with_connect_info::<SocketAddr>())
         .await

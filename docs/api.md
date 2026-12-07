@@ -102,7 +102,7 @@ Errors are JSON with a fixed `code` and fixed text. They never contain a path, a
 | Status | `code` | When |
 | --- | --- | --- |
 | 401 | `unauthorized` | No token, a wrong one, or a revoked one |
-| 403 | `forbidden` | The caller's address isn't loopback, private, link-local, Tailscale or allowed in `helper.toml` |
+| 403 | `forbidden` | The caller's address isn't loopback, private, link-local, Tailscale or allowed in `helper.toml`. Such a caller is normally turned away before TLS and sees only a closed connection; this reply is the second check. |
 | 404 | `not_found` | No such endpoint (with a valid token) |
 | 408 | — | The request took more than 10 seconds |
 | 429 | `rate_limited` | More than 20 requests a second for the token, after a burst of 40. `Retry-After: 1` |
@@ -110,6 +110,8 @@ Errors are JSON with a fixed `code` and fixed text. They never contain a path, a
 
 ## Limits
 
+- 64 connections open at once. More, and connections from addresses that may not use the helper, are closed before the TLS handshake.
+- A TLS handshake has 5 seconds.
 - 20 requests a second per token, bursts of 40. Wrong tokens count against the caller's address.
 - Replies are under 256 KB.
 - 16 requests handled at once; more wait their turn. Each has 10 seconds.
