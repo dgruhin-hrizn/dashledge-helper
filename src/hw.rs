@@ -122,6 +122,8 @@ pub struct Readers {
     batteries: Option<starship_battery::Manager>,
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     memory_total: Option<u64>,
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    nvidia: crate::nvidia_smi::Nvidia,
 }
 
 impl Readers {
@@ -132,9 +134,33 @@ impl Readers {
     pub fn sensors(&mut self) -> Sensors {
         Sensors {
             temperatures: self.temperatures(),
-            fans: None,
-            power: None,
+            fans: self.fans(),
+            power: self.power(),
             batteries: self.batteries(),
+        }
+    }
+
+    /// Fans from hwmon on Linux; `None` elsewhere until the SMC and PawnIO readers land.
+    fn fans(&mut self) -> Option<Vec<Fan>> {
+        #[cfg(target_os = "linux")]
+        {
+            Some(crate::linux_sysfs::fans(std::path::Path::new("/sys")))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            None
+        }
+    }
+
+    /// Power draw from hwmon on Linux; `None` elsewhere.
+    fn power(&mut self) -> Option<Vec<Power>> {
+        #[cfg(target_os = "linux")]
+        {
+            Some(crate::linux_sysfs::power(std::path::Path::new("/sys")))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            None
         }
     }
 
@@ -150,7 +176,21 @@ impl Readers {
             });
             crate::gpu_macos::gpus(Some(total).filter(|t| *t > 0))
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "linux")]
+        {
+            Some(crate::linux_sysfs::gpus(
+                std::path::Path::new("/sys"),
+                &mut self.nvidia,
+            ))
+        }
+        #[cfg(target_os = "windows")]
+        {
+            // Only NVIDIA for now; other vendors arrive with the Windows sensor work.
+            self.nvidia
+                .read()
+                .map(|l| l.into_iter().map(|r| r.gpu).collect())
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
         {
             None
         }

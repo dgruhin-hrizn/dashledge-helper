@@ -8,7 +8,11 @@ pub mod gate;
 #[cfg(target_os = "macos")]
 mod gpu_macos;
 pub mod hw;
+#[cfg(target_os = "linux")]
+mod linux_sysfs;
 pub mod net;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod nvidia_smi;
 pub mod paths;
 pub mod sampler;
 pub mod tls;

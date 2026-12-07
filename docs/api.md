@@ -102,8 +102,8 @@ Refreshes every 2 seconds. Each list holds at most 64 entries, in the order the 
 | Field | Type | |
 | --- | --- | --- |
 | `temperatures[]` | array or `null` | Each: `label`, `kind`, `celsius`, `criticalCelsius` (where the hardware says it's too hot; `null` when it doesn't say) |
-| `fans[]` | array or `null` | Each: `label`, `rpm`, `minRpm`, `maxRpm` |
-| `power[]` | array or `null` | Each: `label`, `kind`, `watts` |
+| `fans[]` | array or `null` | Each: `label`, `rpm`, `minRpm`, `maxRpm`. From hwmon on Linux; `null` on macOS and Windows for now. `rpm` 0 is a stopped fan, which many are when cool |
+| `power[]` | array or `null` | Each: `label`, `kind`, `watts`. From hwmon on Linux (amdgpu and some CPUs and boards report it); `null` on macOS and Windows for now |
 | `batteries[]` | array or `null` | Each: `label`, `percent`, `charging`, `pluggedIn`, `minutesToEmpty`, `minutesToFull`, `cycleCount`, `healthPercent` (full-charge capacity against design capacity) |
 | `sampledAt` | number | |
 
@@ -120,6 +120,10 @@ Refreshes every second.
 Where each platform's readings come from:
 
 - **macOS:** each IOKit `IOAccelerator`'s performance statistics, which any user may read. Apple silicon reports model, cores, load and the memory the GPU has in use. Temperature, power and per-process use need root, so they stay `null`.
+- **Linux:** NVIDIA GPUs from the driver's `nvidia-smi` (load, memory, temperature, power and processes; processes refresh every 5 seconds). AMD GPUs from amdgpu's sysfs files (load, VRAM, temperature, power). Intel GPUs are listed with empty readings. A virtual machine's display adapter isn't a GPU and is left out. NVIDIA, then AMD, then Intel, so `gpus[0]` is the one doing the work.
+- **Windows:** NVIDIA GPUs from `nvidia-smi`. Other vendors come later.
+
+`nvidia-smi` runs from its fixed install path with an argument list, an empty environment and a 3-second limit. When it fails, the helper waits a minute before asking again.
 
 | Field | Type | |
 | --- | --- | --- |
