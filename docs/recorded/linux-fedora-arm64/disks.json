@@ -1,0 +1,85 @@
+{
+  "sampledAt": 1796602510780,
+  "volumes": [
+    {
+      "availableBytes": 49637138432,
+      "fileSystem": "btrfs",
+      "kind": "ssd",
+      "mount": "/",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 65940750336,
+      "usedBytes": 16303611904
+    },
+    {
+      "availableBytes": 1443139584,
+      "fileSystem": "ext4",
+      "kind": "ssd",
+      "mount": "/boot",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 2040373248,
+      "usedBytes": 597233664
+    },
+    {
+      "availableBytes": 614846464,
+      "fileSystem": "vfat",
+      "kind": "ssd",
+      "mount": "/boot/efi",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 627875840,
+      "usedBytes": 13029376
+    },
+    {
+      "availableBytes": 265325093519360,
+      "fileSystem": "fuse.prl_fsd",
+      "kind": "unknown",
+      "mount": "/mnt/external",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 431966617473024,
+      "usedBytes": 166641523953664
+    },
+    {
+      "availableBytes": 1190671814656,
+      "fileSystem": "fuse.prl_fsd",
+      "kind": "unknown",
+      "mount": "/mnt/external",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 3996276899840,
+      "usedBytes": 2805605085184
+    },
+    {
+      "availableBytes": 269158079188992,
+      "fileSystem": "fuse.prl_fsd",
+      "kind": "unknown",
+      "mount": "/mnt/external",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 436061422686208,
+      "usedBytes": 166903343497216
+    },
+    {
+      "availableBytes": 865351200768,
+      "fileSystem": "fuse.prl_fsd",
+      "kind": "unknown",
+      "mount": "/mnt/external",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 1023999787008,
+      "usedBytes": 158648586240
+    },
+    {
+      "availableBytes": 1190671814656,
+      "fileSystem": "fuse.prl_fsd",
+      "kind": "unknown",
+      "mount": "/mnt/external",
+      "removable": false,
+      "smart": null,
+      "totalBytes": 3996276899840,
+      "usedBytes": 2805605085184
+    }
+  ]
+}

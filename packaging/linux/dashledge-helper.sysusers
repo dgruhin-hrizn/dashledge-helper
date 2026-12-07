@@ -1,0 +1,2 @@
+# The helper's own system user, with no shell and no home.
+u dashledge-helper - "Dashledge Host Helper" /var/lib/dashledge-helper /usr/sbin/nologin

@@ -1,0 +1,234 @@
+{
+  "cpu": {
+    "cores": [
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      25.0,
+      20.4,
+      21.2,
+      15.0,
+      10.9,
+      9.0,
+      33.0,
+      18.0,
+      15.0,
+      8.1,
+      7.1,
+      8.9
+    ],
+    "load": {
+      "fifteen": 7.34228515625,
+      "five": 7.28076171875,
+      "one": 8.05615234375
+    },
+    "percent": 10.8
+  },
+  "disk": {
+    "readBytesPerSecond": 840182,
+    "writtenBytesPerSecond": 4918734
+  },
+  "memory": {
+    "availableBytes": 35771285504,
+    "swapTotalBytes": 30064771072,
+    "swapUsedBytes": 28655222784,
+    "totalBytes": 137438953472,
+    "usedBytes": 124240756736
+  },
+  "network": [
+    {
+      "name": "anpi0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "anpi1",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "anpi2",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "ap1",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "awdl0",
+      "receivedBytesPerSecond": 86,
+      "transmittedBytesPerSecond": 155
+    },
+    {
+      "name": "bridge0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "bridge100",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 327
+    },
+    {
+      "name": "bridge101",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 163
+    },
+    {
+      "name": "en0",
+      "receivedBytesPerSecond": 3849,
+      "transmittedBytesPerSecond": 82
+    },
+    {
+      "name": "en1",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "en2",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "en3",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "en4",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "en5",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "en6",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "en7",
+      "receivedBytesPerSecond": 441939,
+      "transmittedBytesPerSecond": 18457
+    },
+    {
+      "name": "gif0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "llw0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "lo0",
+      "receivedBytesPerSecond": 48391,
+      "transmittedBytesPerSecond": 48391
+    },
+    {
+      "name": "nan0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "pktap0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "stf0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "utun0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "utun1",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 72
+    },
+    {
+      "name": "utun10",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 72
+    },
+    {
+      "name": "utun11",
+      "receivedBytesPerSecond": 6753,
+      "transmittedBytesPerSecond": 1706
+    },
+    {
+      "name": "utun2",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 72
+    },
+    {
+      "name": "utun3",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 72
+    },
+    {
+      "name": "utun4",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "utun5",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "utun6",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "utun7",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 72
+    },
+    {
+      "name": "utun8",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 72
+    },
+    {
+      "name": "utun9",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 0
+    },
+    {
+      "name": "vmenet0",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 82
+    },
+    {
+      "name": "vmenet1",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 82
+    },
+    {
+      "name": "vmenet2",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 82
+    },
+    {
+      "name": "vmenet3",
+      "receivedBytesPerSecond": 0,
+      "transmittedBytesPerSecond": 82
+    }
+  ],
+  "sampledAt": 1796602515860
+}
