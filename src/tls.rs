@@ -28,6 +28,21 @@ fn year_now() -> i32 {
     1970 + (crate::now_ms() / 1000 / 31_556_952) as i32
 }
 
+/// How long a server certificate lasts. macOS refuses a TLS server certificate valid for
+/// more than 825 days, even one from a private CA, so Dashledge on a Mac couldn't connect
+/// to a longer one. The helper makes a new one at every start.
+pub const SERVER_DAYS: i64 = 800;
+
+/// From a day back, for a clock a little behind, to `SERVER_DAYS` ahead.
+fn server_validity(now_ms: u64) -> (time::OffsetDateTime, time::OffsetDateTime) {
+    let now = time::OffsetDateTime::from_unix_timestamp((now_ms / 1000) as i64)
+        .unwrap_or(time::OffsetDateTime::UNIX_EPOCH);
+    (
+        now - time::Duration::days(1),
+        now + time::Duration::days(SERVER_DAYS),
+    )
+}
+
 fn ca_params() -> CertificateParams {
     let mut params = CertificateParams::default();
     let mut name = DistinguishedName::new();
@@ -98,9 +113,7 @@ pub fn ensure(dir: &Path, names: Vec<String>) -> io::Result<Material> {
         .push(DnType::CommonName, "Dashledge Host Helper");
     params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
     params.key_usages = vec![KeyUsagePurpose::DigitalSignature];
-    let year = year_now();
-    params.not_before = rcgen::date_time_ymd(year - 1, 1, 1);
-    params.not_after = rcgen::date_time_ymd(year + 2, 1, 1);
+    (params.not_before, params.not_after) = server_validity(crate::now_ms());
     let key = KeyPair::generate().map_err(err)?;
     let cert = params.signed_by(&key, &issuer).map_err(err)?;
     let fingerprint = fingerprint(&ca_pem)?;
@@ -154,6 +167,21 @@ mod tests {
                 .mode();
             assert_eq!(mode & 0o077, 0, "the CA key is readable only by its owner");
         }
+    }
+
+    #[test]
+    fn a_server_certificate_lasts_less_than_macos_allows() {
+        let (from, to) = server_validity(1_796_000_000_000);
+        let days = (to - from).whole_days();
+        assert!(days <= 825, "{days} days: macOS refuses more than 825");
+        assert!(
+            days >= 400,
+            "{days} days: long enough for a machine that rarely restarts"
+        );
+        assert!(
+            from.unix_timestamp() < 1_796_000_000,
+            "valid from before now"
+        );
     }
 
     #[test]
