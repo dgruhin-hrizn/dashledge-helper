@@ -83,7 +83,7 @@ Refreshes every 30 seconds. One entry per device, at its shortest mount point.
 
 | Field | Type | |
 | --- | --- | --- |
-| `volumes[].mount` | string | `/`, `/Volumes/Backup`, `C:\` |
+| `volumes[].mount` | string | `/`, `/Volumes/Backup`, `C:\`. An account name in the path is left out: `/run/media/<user>/USB` reads `/run/media/USB`, and a mount in a home folder starts with `~`. |
 | `volumes[].fileSystem` | string | `apfs`, `btrfs`, `NTFS` |
 | `volumes[].kind` | `"ssd"`, `"hdd"` or `"unknown"` | |
 | `volumes[].removable` | boolean | |
@@ -122,8 +122,8 @@ The helper is an ordinary bearer-token server, so a plugin reads it like any oth
 ```json
 "sources": {
   "auth": "bearer",
-  "test": ["v1/live?fields=cpu"]
+  "test": ["v1/system"]
 }
 ```
 
-The user enters the address and token from `dashledge-helper pair`, and pastes the helper's CA certificate under **CA certificate**. Dashledge adds the token and checks the certificate; the plugin never sees either.
+**Test** reads `v1/system`, which needs the token, so it checks the token as well as the address. The user enters the address and token from `dashledge-helper pair`, and pastes the helper's CA certificate under **CA certificate**. Dashledge adds the token and checks the certificate; the plugin never sees either.

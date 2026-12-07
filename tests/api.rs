@@ -154,12 +154,6 @@ async fn a_revoked_token_stops_working() {
     let h = start().await;
     assert_eq!(h.get("/v1/live", Some(&h.token)).await.0, 200);
     tokens::revoke(h.data.path(), "test").unwrap();
-    let file = std::fs::File::options()
-        .append(true)
-        .open(tokens::tokens_file(h.data.path()))
-        .unwrap();
-    file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(2))
-        .unwrap();
     assert_eq!(h.get("/v1/live", Some(&h.token)).await.0, 401);
 }
 
@@ -191,6 +185,21 @@ async fn guesses(h: &Helper) -> Vec<u16> {
         out.push(h.get("/v1/live", Some("dlh_guess")).await.0);
     }
     out
+}
+
+#[tokio::test]
+async fn the_certificate_covers_an_ip_address() {
+    // Dashledge connects by address, so rustls must accept the certificate's IP names.
+    let h = start().await;
+    let by_ip = h.base.replace("localhost", "127.0.0.1");
+    let response = h
+        .client
+        .get(format!("{by_ip}/v1/live"))
+        .bearer_auth(&h.token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status().as_u16(), 200);
 }
 
 #[tokio::test]

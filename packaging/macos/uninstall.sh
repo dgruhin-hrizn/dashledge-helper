@@ -5,7 +5,7 @@ set -eu
 plist=/Library/LaunchDaemons/com.dashledge.helper.plist
 launchctl bootout system "$plist" 2>/dev/null || true
 rm -f "$plist" /usr/local/bin/dashledge-helper
-rm -rf "/Library/Application Support/Dashledge Helper"
+rm -rf "/Library/Application Support/Dashledge Helper" "/Library/Logs/Dashledge Helper.log"
 dscl . -delete /Users/_dashledgehelper 2>/dev/null || true
 dscl . -delete /Groups/_dashledgehelper 2>/dev/null || true
 echo "Dashledge Host Helper is removed."

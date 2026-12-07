@@ -118,7 +118,9 @@ pub struct Store {
 
 struct State {
     entries: Vec<([u8; 32], String)>,
-    modified: Option<SystemTime>,
+    /// The file's modification time and length when last read. A revoke always shortens the
+    /// file, so a change shows even on file systems whose clock ticks once a second.
+    modified: Option<(SystemTime, u64)>,
     used: HashMap<String, u64>,
     used_dirty: bool,
 }
@@ -140,7 +142,7 @@ impl Store {
 
     fn reload_if_changed(&self, state: &mut State) {
         let modified = std::fs::metadata(tokens_file(&self.dir))
-            .and_then(|m| m.modified())
+            .and_then(|m| Ok((m.modified()?, m.len())))
             .ok();
         if modified == state.modified && modified.is_some() {
             return;
@@ -220,13 +222,6 @@ mod tests {
         assert_eq!(store.verify(""), None);
 
         assert!(revoke(dir.path(), "living room").unwrap());
-        // The service rereads the file when it changes; nudge the timestamp for coarse clocks.
-        let f = std::fs::File::options()
-            .append(true)
-            .open(tokens_file(dir.path()))
-            .unwrap();
-        f.set_modified(SystemTime::now() + std::time::Duration::from_secs(2))
-            .unwrap();
         assert_eq!(store.verify(&token), None, "a revoked token stops working");
     }
 

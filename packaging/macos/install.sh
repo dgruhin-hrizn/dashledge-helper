@@ -32,6 +32,11 @@ mkdir -p "$data"
 chown "$user:$user" "$data"
 chmod 0700 "$data"
 
+log="/Library/Logs/Dashledge Helper.log"
+touch "$log"
+chown "$user:$user" "$log"
+chmod 0640 "$log"
+
 echo "Starting the daemon"
 plist=/Library/LaunchDaemons/com.dashledge.helper.plist
 launchctl bootout system "$plist" 2>/dev/null || true

@@ -180,7 +180,7 @@ impl Sampler {
                 let total = d.total_space();
                 let available = d.available_space().min(total);
                 json!({
-                    "mount": d.mount_point().to_string_lossy(),
+                    "mount": public_mount(&d.mount_point().to_string_lossy()),
                     "fileSystem": d.file_system().to_string_lossy(),
                     "kind": match d.kind() { DiskKind::SSD => "ssd", DiskKind::HDD => "hdd", _ => "unknown" },
                     "removable": d.is_removable(),
@@ -246,6 +246,22 @@ impl Default for Sampler {
     }
 }
 
+/// A mount point without the account name in it. Linux mounts removable media under
+/// `/run/media/<user>/` or `/media/<user>/`, and anything may mount under a home folder.
+pub fn public_mount(mount: &str) -> String {
+    let parts: Vec<&str> = mount.split('/').collect();
+    match parts.as_slice() {
+        ["", "run", "media", _user, rest @ ..] if !rest.is_empty() => {
+            format!("/run/media/{}", rest.join("/"))
+        }
+        ["", "media", _user, rest @ ..] if !rest.is_empty() => format!("/media/{}", rest.join("/")),
+        ["", "home" | "Users", _user, rest @ ..] => format!("~/{}", rest.join("/"))
+            .trim_end_matches('/')
+            .to_string(),
+        _ => mount.to_string(),
+    }
+}
+
 /// Starts sampling on a background thread and returns the shared snapshot, filled once.
 pub fn start() -> Shared {
     let shared: Shared = Arc::default();
@@ -299,6 +315,20 @@ mod tests {
         assert!(s.system["cpu"]["logicalCores"].as_u64().unwrap() >= 1);
         assert!(s.disks["volumes"].is_array());
         assert!(s.live["sampledAt"].as_u64().unwrap() > 0);
+    }
+
+    #[test]
+    fn mounts_leave_out_account_names() {
+        assert_eq!(
+            public_mount("/run/media/alice/USB STICK"),
+            "/run/media/USB STICK"
+        );
+        assert_eq!(public_mount("/media/alice/Backup"), "/media/Backup");
+        assert_eq!(public_mount("/home/alice/mnt/nas"), "~/mnt/nas");
+        assert_eq!(public_mount("/Users/alice"), "~");
+        assert_eq!(public_mount("/media"), "/media");
+        assert_eq!(public_mount("/Volumes/Backup"), "/Volumes/Backup");
+        assert_eq!(public_mount("C:\\"), "C:\\");
     }
 
     #[test]
