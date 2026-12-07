@@ -14,6 +14,10 @@ It only reads. It never runs commands, changes settings, reads your files or sen
 | `/v1/system` | Host name, OS, CPU model and cores, memory, boot time, model | 1 min |
 | `/v1/live` | CPU overall and per core, load, memory and swap, network and disk throughput | 1 s |
 | `/v1/disks` | Each volume: mount, file system, size, used | 30 s |
+| `/v1/sensors` | Temperatures, fans, power draw and batteries, each with its label and kind | 2 s |
+| `/v1/gpu` | Each GPU: vendor, model, load, memory, temperature, power, and the processes using it | 1 s |
+
+A section the helper can't read on a machine yet is `null`, and `/v1/system` lists it under `missing`.
 
 [`docs/api.md`](docs/api.md) has every field.
 

@@ -210,6 +210,14 @@ async fn disks(State(state): State<Arc<AppState>>) -> Response {
     reply(&state.snapshot.read().unwrap().disks)
 }
 
+async fn sensors(State(state): State<Arc<AppState>>) -> Response {
+    reply(&state.snapshot.read().unwrap().sensors)
+}
+
+async fn gpu(State(state): State<Arc<AppState>>) -> Response {
+    reply(&state.snapshot.read().unwrap().gpu)
+}
+
 async fn not_found() -> Response {
     error(StatusCode::NOT_FOUND, "not_found", "No such endpoint.")
 }
@@ -220,6 +228,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/system", get(system))
         .route("/v1/live", get(live))
         .route("/v1/disks", get(disks))
+        .route("/v1/sensors", get(sensors))
+        .route("/v1/gpu", get(gpu))
         .fallback(not_found)
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .layer(tower_http::limit::RequestBodyLimitLayer::new(1024))

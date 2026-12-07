@@ -15,6 +15,8 @@ pub struct Snapshot {
     pub system: Value,
     pub live: Value,
     pub disks: Value,
+    pub sensors: Value,
+    pub gpu: Value,
     /// Every non-loopback address of this machine, for the server certificate.
     pub addresses: Vec<std::net::IpAddr>,
 }
@@ -146,7 +148,7 @@ impl Sampler {
             .is_none_or(|t| now.duration_since(t) >= Duration::from_secs(60))
         {
             self.last_system = Some(now);
-            Some(self.describe(at))
+            Some(self.describe(at, shared))
         } else {
             None
         };
@@ -196,7 +198,11 @@ impl Sampler {
         json!({ "sampledAt": at, "volumes": volumes })
     }
 
-    fn describe(&self, at: u64) -> Value {
+    fn describe(&self, at: u64, shared: &Shared) -> Value {
+        let missing = {
+            let s = shared.read().unwrap();
+            crate::hw::missing(&s.sensors, &s.gpu)
+        };
         let cpus = self.system.cpus();
         let first = cpus.first();
         let ok = |r: Result<String, _>| r.ok().filter(|s: &String| !s.trim().is_empty());
@@ -221,9 +227,7 @@ impl Sampler {
             "memory": { "totalBytes": self.system.total_memory() },
             "bootTime": System::boot_time().ok().map(|s| s * 1000),
             "model": ok(Product::name()),
-            "missing": [
-                { "reading": "disks.smart", "tool": "smartmontools" },
-            ],
+            "missing": missing,
         })
     }
 
@@ -265,6 +269,8 @@ pub fn public_mount(mount: &str) -> String {
 /// Starts sampling on a background thread and returns the shared snapshot, filled once.
 pub fn start() -> Shared {
     let shared: Shared = Arc::default();
+    // Sensors and GPUs first, so the first system description knows what's missing.
+    crate::hw::start(&shared);
     let mut sampler = Sampler::new();
     // CPU usage needs two refreshes some time apart before it means anything.
     std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL.max(Duration::from_millis(250)));

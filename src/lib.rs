@@ -5,6 +5,7 @@
 pub mod api;
 pub mod config;
 pub mod gate;
+pub mod hw;
 pub mod net;
 pub mod paths;
 pub mod sampler;
