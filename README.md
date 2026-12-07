@@ -31,10 +31,9 @@ The service runs as its own `dashledge-helper` user, with systemd's sandboxing, 
 
 ### macOS
 
-1. Build it with `cargo build --release`.
-2. Put the binary next to the files in `packaging/macos/` and run `sudo ./install.sh`.
+Each release has `dashledge-helper-v<version>-macos.zip`: one universal binary for Apple Silicon and Intel, signed with the HORIZN INC Developer ID and notarized by Apple, and the install scripts. Check the zip against its `.sha256` file, unzip it, and in its folder run `sudo ./install.sh`. To check the signature yourself: `codesign --verify --strict --verbose=2 dashledge-helper` and `spctl --assess --type install -v dashledge-helper`.
 
-The daemon runs as its own hidden `_dashledgehelper` user and keeps its state in `/Library/Application Support/Dashledge Helper`. macOS may ask whether it may accept incoming connections.
+The daemon runs as its own hidden `_dashledgehelper` user and keeps its state in `/Library/Application Support/Dashledge Helper`. macOS may ask whether it may accept incoming connections. `sudo ./uninstall.sh` removes it, its state and its user.
 
 ### Windows
 
@@ -92,6 +91,14 @@ cargo test
 cargo run -- --config /tmp/helper.toml --data-dir /tmp/helper run
 cargo run -- --data-dir /tmp/helper pair --name dev
 ```
+
+## Release
+
+1. Bump `version` in `Cargo.toml`, merge it to `main`.
+2. On a Mac with the Developer ID and the `ember-notary` notary profile, run `scripts/release-mac.sh`. It clones `main`, tests, builds and notarizes the macOS zip, and publishes the release `v<version>`.
+3. Publishing starts **Release packages** (`.github/workflows/release.yml`), which attaches the Linux .deb, .rpm and tarball for x64 and Arm64, each with its `.sha256`. Confirm the run passed.
+
+`scripts/release-mac.sh --no-publish` builds and notarizes the current checkout into `dist/` without uploading anything.
 
 ## Design
 
