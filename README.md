@@ -97,7 +97,7 @@ cargo run -- --data-dir /tmp/helper pair --name dev
 ## Release
 
 1. Bump `version` in `Cargo.toml`, merge it to `main`.
-2. On a Mac with the Developer ID and the `ember-notary` notary profile, run `scripts/release-mac.sh`. It clones `main`, tests, builds and notarizes the macOS zip, and publishes the release `v<version>`.
+2. On a Mac with both HORIZN INC Developer ID identities (Application and Installer) and the `ember-notary` notary profile, run `scripts/release-mac.sh`. It clones `main`, tests, builds the macOS `.pkg`, notarizes and staples it, and publishes the release `v<version>`.
 3. Publishing starts **Release packages** (`.github/workflows/release.yml`), which attaches the Linux .deb, .rpm and tarball for x64 and Arm64, each with its `.sha256`. Confirm the run passed.
 
 `scripts/release-mac.sh --no-publish` builds and notarizes the current checkout into `dist/` without uploading anything.
