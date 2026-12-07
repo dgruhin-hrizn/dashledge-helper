@@ -9,7 +9,7 @@ name=$1
 printf 'Token: ' >&2; read -r token
 out="$(dirname "$0")/../docs/recorded/$name"
 mkdir -p "$out"
-for endpoint in health system live disks; do
+for endpoint in health system live disks sensors gpu; do
   printf 'header = "Authorization: Bearer %s"\n' "$token" |
     curl -sf --cacert "$HELPER_CA" -K - "$HELPER_URL/v1/$endpoint" |
     jq '(.. | objects | select(has("hostName")) | .hostName) |= "example-host"

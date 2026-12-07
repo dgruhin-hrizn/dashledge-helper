@@ -100,6 +100,8 @@ async fn every_other_endpoint_needs_the_token() {
         "/v1/system",
         "/v1/live",
         "/v1/disks",
+        "/v1/sensors",
+        "/v1/gpu",
         "/v1/nonexistent",
         "/",
     ] {
@@ -147,6 +149,16 @@ async fn the_readings_arrive_with_the_token() {
     let (status, disks, _) = h.get("/v1/disks", Some(&h.token)).await;
     assert_eq!(status, 200);
     assert!(disks["volumes"].is_array());
+
+    // Sections this platform can't read are null, never left out.
+    let (status, sensors, _) = h.get("/v1/sensors", Some(&h.token)).await;
+    assert_eq!(status, 200);
+    for key in ["sampledAt", "temperatures", "fans", "power", "batteries"] {
+        assert!(sensors.get(key).is_some(), "sensors.{key}");
+    }
+    let (status, gpu, _) = h.get("/v1/gpu", Some(&h.token)).await;
+    assert_eq!(status, 200);
+    assert!(gpu.get("gpus").is_some() && gpu["sampledAt"].as_u64().is_some());
 }
 
 #[tokio::test]

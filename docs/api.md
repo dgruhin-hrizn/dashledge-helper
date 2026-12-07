@@ -2,8 +2,8 @@
 
 The helper answers `GET` requests over HTTPS on port 7820. Every endpoint except `/v1/health` needs `Authorization: Bearer <token>`. Replies are JSON with `Cache-Control: no-store`.
 
-- **Units are in the field name:** `Bytes`, `BytesPerSecond`, `percent` (0–100), `Mhz`. Times are Unix milliseconds.
-- **Unknown is `null`.** A field the machine can't report is `null`, never left out, so a plugin can tell unknown from zero.
+- **Units are in the field name:** `Bytes`, `BytesPerSecond`, `percent` (0–100), `Mhz`, `celsius`, `rpm`, `watts`, `minutes`. Times are Unix milliseconds.
+- **Unknown is `null`.** A field the machine can't report is `null`, never left out, so a plugin can tell unknown from zero. A list the helper can't read on this machine is `null` too, and an empty list means it read and found nothing: `batteries: []` is a desktop, `batteries: null` is a helper that can't tell.
 - **`sampledAt`** is when the helper took the reading. It samples on its own clock and serves the latest one, so polling faster than the refresh below only returns the same sample.
 - **Version 1 only grows.** New fields may appear; none is removed or changes meaning. A breaking change is a new `/v2/`, and `/v1/` stays at least a year after it.
 
@@ -50,7 +50,7 @@ Refreshes every minute.
 | `cpu.frequencyMhz` | number or `null` | |
 | `memory.totalBytes` | number | |
 | `bootTime` | number or `null` | Unix ms |
-| `missing` | array | Readings this machine can't give yet, each `{reading, tool}`: the tool that would supply it |
+| `missing` | array | Readings this machine can't give yet, each `{reading, tool}`. `reading` is a section such as `disks.smart`, `sensors.fans` or `gpu`; `tool` names what would supply it, or is `null` when the helper has no reader for it on this platform yet. |
 | `sampledAt` | number | |
 
 ## Live readings
@@ -89,6 +89,45 @@ Refreshes every 30 seconds. One entry per device, at its shortest mount point.
 | `volumes[].removable` | boolean | |
 | `volumes[].totalBytes`, `availableBytes`, `usedBytes` | number | |
 | `volumes[].smart` | `null` | Disk health, once smartmontools support lands |
+| `sampledAt` | number | |
+
+## Sensors
+
+```http
+GET /v1/sensors
+```
+
+Refreshes every 2 seconds. Each list holds at most 64 entries, in the order the hardware gives them. A `label` is the hardware's own name for the sensor, at most 64 characters.
+
+| Field | Type | |
+| --- | --- | --- |
+| `temperatures[]` | array or `null` | Each: `label`, `kind`, `celsius`, `criticalCelsius` (where the hardware says it's too hot; `null` when it doesn't say) |
+| `fans[]` | array or `null` | Each: `label`, `rpm`, `minRpm`, `maxRpm` |
+| `power[]` | array or `null` | Each: `label`, `kind`, `watts` |
+| `batteries[]` | array or `null` | Each: `label`, `percent`, `charging`, `pluggedIn`, `minutesToEmpty`, `minutesToFull`, `cycleCount`, `healthPercent` (full-charge capacity against design capacity) |
+| `sampledAt` | number | |
+
+`kind` is one of `cpu`, `gpu`, `memory`, `disk`, `battery`, `board`, `system` or `other`, so a plugin can pick "the CPU temperature" without knowing every vendor's labels. When several sensors share a kind, take the highest reading for a single number.
+
+## GPUs
+
+```http
+GET /v1/gpu
+```
+
+Refreshes every second.
+
+| Field | Type | |
+| --- | --- | --- |
+| `gpus[]` | array or `null` | One per GPU |
+| `gpus[].vendor` | `"apple"`, `"nvidia"`, `"amd"`, `"intel"` or `"other"` | |
+| `gpus[].model` | string or `null` | `Apple M5 Max`, `NVIDIA GeForce RTX 4090` |
+| `gpus[].cores` | number or `null` | GPU cores where the vendor counts them (Apple) |
+| `gpus[].utilizationPercent` | number or `null` | 0–100 |
+| `gpus[].memoryUsedBytes`, `memoryTotalBytes` | number or `null` | |
+| `gpus[].sharedMemory` | boolean or `null` | `true` when the GPU uses the machine's own memory, as on Apple silicon; its memory then counts in `/v1/live`'s memory too |
+| `gpus[].celsius`, `watts` | number or `null` | |
+| `gpus[].processes[]` | array or `null` | The processes using it, most memory first, at most 32: `name` (the executable's file name only, never its path or arguments) and `memoryBytes` |
 | `sampledAt` | number | |
 
 ## Errors
