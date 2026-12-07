@@ -115,22 +115,178 @@ pub struct Gpu {
     pub processes: Option<Vec<GpuProcess>>,
 }
 
-/// One platform's readers. Each keeps whatever it opened between samples.
+/// One platform's readers. Each keeps whatever it opened between samples, opened on first use.
 #[derive(Default)]
-pub struct Readers {}
+pub struct Readers {
+    components: Option<sysinfo::Components>,
+    batteries: Option<starship_battery::Manager>,
+}
 
 impl Readers {
     pub fn new() -> Readers {
-        Readers {}
+        Readers::default()
     }
 
     pub fn sensors(&mut self) -> Sensors {
-        Sensors::default()
+        Sensors {
+            temperatures: self.temperatures(),
+            fans: None,
+            power: None,
+            batteries: self.batteries(),
+        }
     }
 
     /// `None` where this platform has no GPU reader yet.
     pub fn gpus(&mut self) -> Option<Vec<Gpu>> {
         None
+    }
+
+    /// Temperatures from the OS's own sensors: HID sensors on Apple silicon, the SMC on Intel
+    /// Macs, hwmon on Linux. Windows reports almost none to an unprivileged service without a
+    /// driver, so it stays `null` there until the PawnIO reader lands.
+    fn temperatures(&mut self) -> Option<Vec<Temperature>> {
+        if cfg!(target_os = "windows") {
+            return None;
+        }
+        let components = match self.components.as_mut() {
+            Some(c) => {
+                c.refresh(true);
+                c
+            }
+            None => self
+                .components
+                .insert(sysinfo::Components::new_with_refreshed_list().ok()?),
+        };
+        let mut list: Vec<Temperature> = components
+            .iter()
+            .filter_map(|c| {
+                let celsius = plausible(c.temperature()?)?;
+                Some(Temperature {
+                    label: label(c.label()),
+                    kind: temperature_kind(c.label()),
+                    celsius: Some(round1(celsius)),
+                    critical_celsius: c.critical().and_then(plausible).map(round1),
+                })
+            })
+            .collect();
+        list.sort_by_key(|a| natural(&a.label));
+        Some(list)
+    }
+
+    fn batteries(&mut self) -> Option<Vec<Battery>> {
+        let manager = match self.batteries.as_ref() {
+            Some(m) => m,
+            None => self
+                .batteries
+                .insert(starship_battery::Manager::new().ok()?),
+        };
+        let list = manager.batteries().ok()?;
+        Some(
+            list.filter_map(Result::ok)
+                .enumerate()
+                .map(|(i, b)| battery(i, &b))
+                .collect(),
+        )
+    }
+}
+
+fn battery(index: usize, b: &starship_battery::Battery) -> Battery {
+    use starship_battery::State;
+    use starship_battery::units::ratio::percent;
+    use starship_battery::units::time::minute;
+    let minutes = |t: Option<starship_battery::units::Time>| {
+        t.map(|t| t.get::<minute>().round())
+            .filter(|m| m.is_finite() && *m >= 0.0)
+            .map(|m| m as u32)
+    };
+    let pct = |r: starship_battery::units::Ratio| {
+        let p = f64::from(r.get::<percent>());
+        (p.is_finite() && (0.0..=150.0).contains(&p)).then(|| round1(p.min(100.0)))
+    };
+    let state = b.state();
+    Battery {
+        // The model is the gauge chip's part number (bq40z651), which means nothing to a user.
+        label: if index == 0 {
+            "Battery".to_string()
+        } else {
+            format!("Battery {}", index + 1)
+        },
+        percent: pct(b.state_of_charge()),
+        charging: match state {
+            State::Charging => Some(true),
+            State::Discharging | State::Full | State::Empty => Some(false),
+            _ => None,
+        },
+        plugged_in: match state {
+            State::Charging | State::Full => Some(true),
+            State::Discharging => Some(false),
+            _ => None,
+        },
+        minutes_to_empty: minutes(b.time_to_empty()),
+        minutes_to_full: minutes(b.time_to_full()),
+        cycle_count: b.cycle_count(),
+        health_percent: pct(b.state_of_health()),
+    }
+}
+
+/// A sort key that puts `tdie2` before `tdie10`.
+fn natural(s: &str) -> Vec<(String, u64)> {
+    let mut out = Vec::new();
+    let (mut text, mut digits) = (String::new(), String::new());
+    for c in s.chars() {
+        if c.is_ascii_digit() {
+            digits.push(c);
+        } else {
+            if !digits.is_empty() {
+                out.push((
+                    std::mem::take(&mut text),
+                    digits.parse().unwrap_or(u64::MAX),
+                ));
+                digits.clear();
+            }
+            text.push(c.to_ascii_lowercase());
+        }
+    }
+    out.push((text, digits.parse().unwrap_or(0)));
+    out
+}
+
+/// A reading a sensor could really give. Some Apple sensors report −9200 °C when idle.
+fn plausible(celsius: f32) -> Option<f64> {
+    let c = f64::from(celsius);
+    (c.is_finite() && (-40.0..=150.0).contains(&c)).then_some(c)
+}
+
+/// What a temperature sensor measures, from its label: Apple's HID names, Linux hwmon's
+/// `chip label` pairs, and common board names.
+pub fn temperature_kind(label: &str) -> Kind {
+    let l = label.to_ascii_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| l.contains(w));
+    if has(&["gpu", "amdgpu", "nouveau", "radeon", "edge", "junction"]) {
+        Kind::Gpu
+    } else if has(&["battery", "gas gauge", "bat0", "bat1"]) {
+        Kind::Battery
+    } else if has(&["nand", "nvme", "ssd", "drivetemp", "composite", "disk"]) {
+        Kind::Disk
+    } else if has(&["dimm", "memory", "dram", "spd5118", "jc42"]) {
+        Kind::Memory
+    } else if has(&[
+        "tdie", "tctl", "tccd", "coretemp", "k10temp", "package", "cpu", "core ", "soc", "pacc",
+        "eacc", "x86_pkg",
+    ]) {
+        Kind::Cpu
+    } else if has(&[
+        "acpitz",
+        "pch",
+        "board",
+        "motherboard",
+        "systin",
+        "ambient",
+        "tcal",
+    ]) {
+        Kind::Board
+    } else {
+        Kind::Other
     }
 }
 
@@ -314,6 +470,56 @@ mod tests {
         assert_eq!(process_name("python3"), "python3");
         assert_eq!(label("  CPU\nDie\t"), "CPU Die");
         assert_eq!(label(&"x".repeat(200)).len(), MAX_LABEL);
+    }
+
+    #[test]
+    fn sensor_labels_map_to_kinds() {
+        for (label, kind) in [
+            ("PMU tdie3", Kind::Cpu),
+            ("k10temp Tctl", Kind::Cpu),
+            ("coretemp Package id 0", Kind::Cpu),
+            ("amdgpu edge", Kind::Gpu),
+            ("gas gauge battery", Kind::Battery),
+            ("NAND CH0 temp", Kind::Disk),
+            ("nvme Composite", Kind::Disk),
+            ("spd5118 temp1", Kind::Memory),
+            ("acpitz temp1", Kind::Board),
+            ("PMU tcal", Kind::Board),
+            ("mystery", Kind::Other),
+        ] {
+            assert_eq!(temperature_kind(label), kind, "{label}");
+        }
+    }
+
+    #[test]
+    fn labels_sort_by_their_numbers() {
+        let mut l = vec!["PMU tdie10", "PMU tdie2", "NAND CH0 temp", "PMU tdie1"];
+        l.sort_by_key(|s| natural(s));
+        assert_eq!(l, ["NAND CH0 temp", "PMU tdie1", "PMU tdie2", "PMU tdie10"]);
+    }
+
+    #[test]
+    fn impossible_readings_are_dropped() {
+        assert_eq!(plausible(-9199.4), None);
+        assert_eq!(plausible(f32::NAN), None);
+        assert_eq!(plausible(400.0), None);
+        assert_eq!(plausible(52.5), Some(52.5));
+    }
+
+    #[test]
+    fn this_machine_reports_temperatures_and_batteries_where_supported() {
+        let s = Readers::new().sensors();
+        assert_eq!(s.temperatures.is_some(), !cfg!(target_os = "windows"));
+        for t in s.temperatures.iter().flatten() {
+            let c = t.celsius.unwrap();
+            assert!((-40.0..=150.0).contains(&c), "{t:?}");
+        }
+        for b in s.batteries.iter().flatten() {
+            assert!(
+                b.percent.is_none_or(|p| (0.0..=100.0).contains(&p)),
+                "{b:?}"
+            );
+        }
     }
 
     #[test]
