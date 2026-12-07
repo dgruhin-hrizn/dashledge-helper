@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Read-only service that reports a machine's hardware and live readings to Dashledge plugins"
 repository = "https://github.com/dgruhin-hrizn/dashledge-helper"
 publish = false
+# No open-source license yet: the repository is private until phase 5 picks one.
+license = "LicenseRef-Proprietary"
 edition = "2024"
 
 [dependencies]
@@ -34,3 +36,39 @@ tempfile = "3.27.0"
 lto = true
 strip = true
 codegen-units = 1
+
+# .deb and .rpm, built by .github/workflows/release.yml with cargo-deb and cargo-generate-rpm.
+# Both install the same files and run the same scripts in packaging/linux/scripts/.
+[package.metadata.deb]
+maintainer = "Dashledge"
+copyright = "2026 Dashledge"
+section = "admin"
+priority = "optional"
+depends = "systemd"
+extended-description = """\
+Reports this machine's hardware, live readings and disks to Dashledge plugins over HTTPS \
+on port 7820, with its own CA and bearer tokens. It reads only, and only for addresses \
+on the local network unless helper.toml allows more."""
+maintainer-scripts = "packaging/linux/scripts/"
+assets = [
+  ["target/release/dashledge-helper", "usr/bin/", "755"],
+  ["packaging/linux/dashledge-helper.service", "usr/lib/systemd/system/", "644"],
+  ["packaging/linux/dashledge-helper.sysusers", "usr/lib/sysusers.d/dashledge-helper.conf", "644"],
+  ["README.md", "usr/share/doc/dashledge-helper/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+license = "Proprietary"
+summary = "Read-only machine readings for Dashledge"
+url = "https://github.com/dgruhin-hrizn/dashledge-helper"
+post_install_script = "packaging/linux/scripts/postinst"
+pre_uninstall_script = "packaging/linux/scripts/prerm"
+post_uninstall_script = "packaging/linux/scripts/postrm"
+assets = [
+  { source = "target/release/dashledge-helper", dest = "/usr/bin/dashledge-helper", mode = "755" },
+  { source = "packaging/linux/dashledge-helper.service", dest = "/usr/lib/systemd/system/dashledge-helper.service", mode = "644" },
+  { source = "packaging/linux/dashledge-helper.sysusers", dest = "/usr/lib/sysusers.d/dashledge-helper.conf", mode = "644" },
+  { source = "README.md", dest = "/usr/share/doc/dashledge-helper/README.md", mode = "644", doc = true },
+]
+[package.metadata.generate-rpm.requires]
+systemd = "*"

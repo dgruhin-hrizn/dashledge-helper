@@ -2,7 +2,7 @@
 # Installs Dashledge Host Helper as a systemd service. Run as root from the release folder:
 #   sudo ./install.sh
 # It copies the binary to /usr/local/bin, adds the dashledge-helper user and starts the service.
-# Nothing is downloaded.
+# Nothing is downloaded. Prefer the .deb or .rpm where your system takes one.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 [ "$(id -u)" = 0 ] || { echo "Run this as root: sudo $0" >&2; exit 1; }
@@ -14,7 +14,9 @@ echo "Adding the dashledge-helper system user"
 install -m 0644 "$here/dashledge-helper.sysusers" /usr/lib/sysusers.d/dashledge-helper.conf
 systemd-sysusers /usr/lib/sysusers.d/dashledge-helper.conf
 echo "Installing and starting dashledge-helper.service"
-install -m 0644 "$here/dashledge-helper.service" /etc/systemd/system/dashledge-helper.service
+# The unit names /usr/bin, where the .deb and .rpm put the binary; a hand install uses /usr/local/bin.
+sed 's#/usr/bin/dashledge-helper#/usr/local/bin/dashledge-helper#' "$here/dashledge-helper.service" > /etc/systemd/system/dashledge-helper.service
+chmod 0644 /etc/systemd/system/dashledge-helper.service
 systemctl daemon-reload
 systemctl enable --now dashledge-helper.service
 

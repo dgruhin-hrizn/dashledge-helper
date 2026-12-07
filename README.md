@@ -21,10 +21,13 @@ It only reads. It never runs commands, changes settings, reads your files or sen
 
 ### Linux (systemd)
 
-1. Build it with `cargo build --release`, or take `dashledge-helper` from a release.
-2. Put the binary next to the files in `packaging/linux/` and run `sudo ./install.sh`.
+Each release has a static binary for x64 and Arm64, packaged three ways. Check the download against its `.sha256` file first.
 
-The service runs as its own `dashledge-helper` user, with systemd's sandboxing, and keeps its state in `/var/lib/dashledge-helper`.
+- **Debian, Ubuntu:** `sudo apt install ./dashledge-helper-v<version>-linux-<arch>.deb`
+- **Fedora, RHEL, openSUSE:** `sudo dnf install ./dashledge-helper-v<version>-linux-<arch>.rpm`
+- **Anything else with systemd:** unpack `dashledge-helper-v<version>-linux-<arch>.tar.gz` and run `sudo ./install.sh` in its folder. It installs to `/usr/local/bin`.
+
+The service runs as its own `dashledge-helper` user, with systemd's sandboxing, and keeps its state in `/var/lib/dashledge-helper`. Removing the package stops the service and keeps the state, so a reinstall keeps every paired Dashledge. `sudo apt purge dashledge-helper` (or `uninstall.sh`) removes the state and the user too.
 
 ### macOS
 

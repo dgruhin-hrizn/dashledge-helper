@@ -1,0 +1,130 @@
+# Linux packages for a release: a static binary per architecture, as a .deb, an .rpm and a
+# tarball for systems without either (Unraid, Alpine), each with its .sha256.
+#
+# - A pull request that touches packaging builds them and installs the .deb on the runner,
+#   so a broken package fails before a release. The files are kept as the run's artifacts.
+# - Publishing a release (scripts/release-mac.sh does, with the signed macOS .pkg) builds
+#   them from the release's tag and attaches them.
+name: Release packages
+
+on:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/release.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { arch: arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG || github.sha }}
+
+      - name: The tag matches Cargo.toml
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "Tag $TAG doesn't match Cargo.toml's version $version" >&2; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
+      - name: Build a static binary
+        run: |
+          cargo build --release --locked --target "$TARGET"
+          file "target/$TARGET/release/dashledge-helper"
+          "target/$TARGET/release/dashledge-helper" --version
+
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          base="dashledge-helper-v$VERSION-linux-$ARCH"
+          mkdir -p dist "$base"
+          cargo deb --no-build --no-strip --target "$TARGET" --output "dist/$base.deb"
+          cargo generate-rpm --target "$TARGET" --output "dist/$base.rpm"
+          cp "target/$TARGET/release/dashledge-helper" packaging/linux/install.sh packaging/linux/uninstall.sh \
+            packaging/linux/dashledge-helper.service packaging/linux/dashledge-helper.sysusers README.md "$base/"
+          tar -czf "dist/$base.tar.gz" "$base"
+          cd dist && for f in *; do sha256sum "$f" > "$f.sha256"; done && ls -l
+
+      - name: Install the .deb, read health, remove it
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          systemctl is-active dashledge-helper.service
+          id dashledge-helper
+          sudo test "$(sudo stat -c %U:%a /var/lib/dashledge-helper)" = "dashledge-helper:700"
+          for i in $(seq 20); do curl -skf https://127.0.0.1:7820/v1/health && break; sleep 0.5; done
+          curl -skf https://127.0.0.1:7820/v1/health | jq -e '.status == "ok"'
+          code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:7820/v1/system)
+          [ "$code" = 401 ] || { echo "/v1/system answered $code without a token" >&2; exit 1; }
+          sudo dpkg --purge dashledge-helper
+          # (`! cmd` doesn't stop a step under set -e, so these say what failed.)
+          if systemctl is-active --quiet dashledge-helper.service; then echo "still running" >&2; exit 1; fi
+          if test -e /var/lib/dashledge-helper; then echo "purge left its state" >&2; exit 1; fi
+          if id dashledge-helper 2>/dev/null; then echo "purge left its user" >&2; exit 1; fi
+
+      - name: Check the .rpm
+        run: |
+          sudo apt-get install -y rpm
+          rpm -qip dist/*.rpm
+          rpm -qlp dist/*.rpm
+          rpm -qp --scripts dist/*.rpm | grep -q systemd-sysusers
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  attach:
+    name: Attach to the release
+    if: github.event_name != 'pull_request'
+    needs: linux
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
