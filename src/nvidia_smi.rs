@@ -38,8 +38,8 @@ pub struct Nvidia {
 }
 
 impl Nvidia {
-    /// A reader that finds no `nvidia-smi`, for tests.
-    #[cfg(test)]
+    /// A reader that finds no `nvidia-smi`, for the Linux sysfs tests.
+    #[cfg(all(test, target_os = "linux"))]
     pub fn without_tool() -> Nvidia {
         Nvidia {
             path: Some(None),
