@@ -31,9 +31,11 @@ The service runs as its own `dashledge-helper` user, with systemd's sandboxing, 
 
 ### macOS
 
-Each release has `dashledge-helper-v<version>-macos.zip`: one universal binary for Apple Silicon and Intel, signed with the HORIZN INC Developer ID and notarized by Apple, and the install scripts. Check the zip against its `.sha256` file, unzip it, and in its folder run `sudo ./install.sh`. To check the signature yourself: `codesign --verify --strict --verbose=2 dashledge-helper` and `spctl --assess --type install -v dashledge-helper`.
+Each release has `dashledge-helper-v<version>-macos.pkg`. It holds one universal binary for Apple Silicon and Intel, signed with the HORIZN INC Developer ID, and it's signed as an installer, notarized by Apple and stapled. Check it against its `.sha256` file, then open it, or run `sudo installer -pkg dashledge-helper-v<version>-macos.pkg -target /`. To check the signature yourself: `pkgutil --check-signature` and `spctl --assess --type install -vv` on the `.pkg`.
 
-The daemon runs as its own hidden `_dashledgehelper` user and keeps its state in `/Library/Application Support/Dashledge Helper`. macOS may ask whether it may accept incoming connections. `sudo ./uninstall.sh` removes it, its state and its user.
+It installs `/usr/local/bin/dashledge-helper` and a launchd daemon that runs as its own hidden `_dashledgehelper` user and keeps its state in `/Library/Application Support/Dashledge Helper`. Installing a newer `.pkg` over it keeps that state, so every paired Dashledge keeps working. macOS may ask whether it may accept incoming connections. `sudo /usr/local/share/dashledge-helper/uninstall.sh` removes it, its state and its user.
+
+To install a build of your own, put the binary next to the files in `packaging/macos/` and run `sudo ./install.sh` there.
 
 ### Windows
 

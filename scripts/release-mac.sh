@@ -2,13 +2,14 @@
 # Builds, signs, notarizes and publishes a Host Helper release from a fresh clone of main.
 #   scripts/release-mac.sh               publish v<Cargo.toml version>
 #   scripts/release-mac.sh --no-publish  build, sign and notarize this checkout into dist/; upload nothing
-# The macOS download is a zip of one universal binary (Apple Silicon and Intel), signed with
-# the HORIZN INC Developer ID and notarized, plus install.sh, uninstall.sh and the launchd
-# plist. Publishing the release starts .github/workflows/release.yml, which attaches the
-# Linux packages.
+# The macOS download is a .pkg: one universal binary (Apple Silicon and Intel) signed with the
+# HORIZN INC Developer ID Application identity, the launchd plist and the uninstaller, in a
+# package signed with the Developer ID Installer identity, notarized and stapled. Publishing the
+# release starts .github/workflows/release.yml, which attaches the Linux packages.
 set -euo pipefail
 repo=dgruhin-hrizn/dashledge-helper
 identity='Developer ID Application: HORIZN INC (K5K2SPTZVV)'
+installer='Developer ID Installer: HORIZN INC (K5K2SPTZVV)'
 profile="${DASHLEDGE_NOTARY_PROFILE:-ember-notary}"
 publish=1
 [[ "${1:-}" == --no-publish ]] && publish=0
@@ -16,6 +17,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 
 [[ "$(uname -s)" == Darwin ]] || { echo 'Run this on a Mac.' >&2; exit 1; }
 security find-identity -v -p codesigning | grep -F "\"$identity\"" >/dev/null || { echo "Open a Mac Terminal with the $identity identity available." >&2; exit 1; }
+security find-identity -v | grep -F "\"$installer\"" >/dev/null || { echo "Open a Mac Terminal with the $installer identity available." >&2; exit 1; }
 xcrun notarytool history --keychain-profile "$profile" --output-format json >/dev/null
 # Build with rustup's stable toolchain, which carries both Mac targets, even where another
 # Rust (Homebrew's) comes first on PATH.
@@ -51,28 +53,39 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
   cargo build --release --locked --target "$target"
 done
 
-name="dashledge-helper-$tag-macos"
-stage="$work/$name"
-mkdir -p "$stage"
-lipo -create -output "$stage/dashledge-helper" \
+# The package's files, as they land on disk.
+payload="$work/payload"
+mkdir -p "$payload/usr/local/bin" "$payload/usr/local/share/dashledge-helper" "$payload/Library/LaunchDaemons"
+bin="$payload/usr/local/bin/dashledge-helper"
+lipo -create -output "$bin" \
   target/aarch64-apple-darwin/release/dashledge-helper target/x86_64-apple-darwin/release/dashledge-helper
-archs=" $(lipo -archs "$stage/dashledge-helper") "
+archs=" $(lipo -archs "$bin") "
 [[ "$archs" == *" arm64 "* && "$archs" == *" x86_64 "* ]] || { echo "Not universal:$archs" >&2; exit 1; }
 # Cargo's own strip step can fail quietly where rustup's rust-objcopy is broken; Apple's
 # strip does it before signing.
-/usr/bin/strip -x "$stage/dashledge-helper"
+/usr/bin/strip -x "$bin"
 # Hardened runtime and a secure timestamp: both are required for notarization.
 codesign --force --options runtime --timestamp --identifier com.dashledge.helper \
-  --sign "$identity" "$stage/dashledge-helper"
-codesign --verify --strict --verbose=2 "$stage/dashledge-helper"
-"$stage/dashledge-helper" --version
-cp packaging/macos/install.sh packaging/macos/uninstall.sh packaging/macos/com.dashledge.helper.plist README.md "$stage/"
+  --sign "$identity" "$bin"
+codesign --verify --strict --verbose=2 "$bin"
+"$bin" --version
+install -m 0755 packaging/macos/uninstall.sh "$payload/usr/local/share/dashledge-helper/uninstall.sh"
+install -m 0644 packaging/macos/com.dashledge.helper.plist "$payload/Library/LaunchDaemons/com.dashledge.helper.plist"
+mkdir -p "$work/scripts"
+install -m 0755 packaging/macos/preinstall.sh "$work/scripts/preinstall"
+install -m 0755 packaging/macos/setup.sh "$work/scripts/postinstall"
 
-asset="$name.zip"
-(cd "$work" && ditto -c -k --sequesterRsrc --keepParent "$name" "$asset")
-# A bare binary can't carry a stapled ticket; Gatekeeper looks the notarization up online.
+asset="dashledge-helper-$tag-macos.pkg"
+pkgbuild --root "$payload" --scripts "$work/scripts" --identifier com.dashledge.helper \
+  --version "$version" --install-location / --ownership recommended \
+  --sign "$installer" --timestamp "$work/$asset"
+pkgutil --check-signature "$work/$asset"
 xcrun notarytool submit "$work/$asset" --keychain-profile "$profile" --wait --output-format json > "$work/notary.json"
-python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["status"]; sys.exit(0 if s=="Accepted" else "Apple did not accept the archive: "+s)' "$work/notary.json"
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["status"]; sys.exit(0 if s=="Accepted" else "Apple did not accept the package: "+s)' "$work/notary.json"
+# The ticket travels inside the package, so Gatekeeper needn't look it up online.
+xcrun stapler staple "$work/$asset"
+xcrun stapler validate "$work/$asset"
+spctl --assess --type install -vv "$work/$asset"
 (cd "$work" && shasum -a 256 "$asset" > "$asset.sha256")
 
 if (( ! publish )); then
