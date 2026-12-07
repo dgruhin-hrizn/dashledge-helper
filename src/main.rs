@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use dashledge_helper::{api, config, paths, sampler, tls, tokens};
+use dashledge_helper::{api, config, net, paths, sampler, tls, tokens};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -108,18 +108,28 @@ fn pair(
     let (ca_pem, _) = tls::ensure_ca(data_dir)?;
     let fingerprint = tls::fingerprint(&ca_pem)?;
     let token = tokens::add(data_dir, name)?;
-    // The address Dashledge will most likely reach: this machine's first private IPv4.
+    // The address Dashledge will most likely reach: a private IPv4 on a wired or Wi-Fi
+    // interface, never a VM bridge or VPN tunnel. Any others are listed below it.
+    let mut others = Vec::new();
     let host = if loaded.bind.is_loopback() {
         loaded.bind.to_string()
     } else {
-        let networks = sysinfo::Networks::new_with_refreshed_list().ok();
-        networks
-            .iter()
-            .flat_map(|n| {
-                n.into_iter()
-                    .flat_map(|(_, d)| d.ip_networks().iter().map(|i| i.addr))
-            })
-            .find(|a| matches!(a, std::net::IpAddr::V4(v4) if v4.is_private()))
+        let interfaces: Vec<(String, std::net::IpAddr)> =
+            sysinfo::Networks::new_with_refreshed_list()
+                .map(|n| {
+                    n.iter()
+                        .flat_map(|(name, d)| {
+                            d.ip_networks()
+                                .iter()
+                                .map(move |i| (name.to_string_lossy().into_owned(), i.addr))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+        let mut found = net::pairing_addresses(&interfaces).into_iter();
+        let first = found.next();
+        others = found.map(|a| a.to_string()).collect();
+        first
             .map(|a| a.to_string())
             .or_else(|| sysinfo::System::host_name().ok())
             .unwrap_or_else(|| "localhost".into())
@@ -132,6 +142,16 @@ fn pair(
     );
     println!("Paired \"{name}\". In Dashledge, add a connection with these values:\n");
     println!("  Address          {address}");
+    if !others.is_empty() {
+        println!(
+            "  (or)             {}",
+            others
+                .iter()
+                .map(|h| format!("https://{h}:{}", loaded.config.port))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
     println!("  Token            {token}");
     println!("  CA fingerprint   SHA256 {fingerprint}");
     println!("  CA certificate   paste the block below\n");

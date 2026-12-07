@@ -45,7 +45,7 @@ Each Dashledge install gets its own token. On the machine running the helper:
 sudo dashledge-helper pair --name "office mac"
 ```
 
-It prints the address, a token, and the helper's CA certificate. In Dashledge, add a connection for a plugin that reads the helper. Enter the address and the token, and paste the CA certificate under **CA certificate**. The token is shown only once.
+It prints the address, a token, and the helper's CA certificate. The address is a private IPv4 on a wired or Wi-Fi interface, never a VM bridge or VPN tunnel; when the machine has more than one, the others are listed on the `(or)` line. In Dashledge, add a connection for a plugin that reads the helper. Enter the address and the token, and paste the CA certificate under **CA certificate**. The token is shown only once.
 
 ```sh
 sudo dashledge-helper tokens               # list tokens, when made and last used
