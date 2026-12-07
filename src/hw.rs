@@ -120,6 +120,8 @@ pub struct Gpu {
 pub struct Readers {
     components: Option<sysinfo::Components>,
     batteries: Option<starship_battery::Manager>,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    memory_total: Option<u64>,
 }
 
 impl Readers {
@@ -138,7 +140,20 @@ impl Readers {
 
     /// `None` where this platform has no GPU reader yet.
     pub fn gpus(&mut self) -> Option<Vec<Gpu>> {
-        None
+        #[cfg(target_os = "macos")]
+        {
+            let total = *self.memory_total.get_or_insert_with(|| {
+                sysinfo::System::new().map_or(0, |mut s| {
+                    s.refresh_memory();
+                    s.total_memory()
+                })
+            });
+            crate::gpu_macos::gpus(Some(total).filter(|t| *t > 0))
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            None
+        }
     }
 
     /// Temperatures from the OS's own sensors: HID sensors on Apple silicon, the SMC on Intel

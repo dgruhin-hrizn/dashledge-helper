@@ -376,6 +376,8 @@ dependencies = [
  "base64",
  "clap",
  "hex",
+ "objc2-core-foundation",
+ "objc2-io-kit",
  "rand",
  "rcgen",
  "reqwest",

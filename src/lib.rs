@@ -5,6 +5,8 @@
 pub mod api;
 pub mod config;
 pub mod gate;
+#[cfg(target_os = "macos")]
+mod gpu_macos;
 pub mod hw;
 pub mod net;
 pub mod paths;

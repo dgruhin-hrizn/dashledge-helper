@@ -117,6 +117,10 @@ GET /v1/gpu
 
 Refreshes every second.
 
+Where each platform's readings come from:
+
+- **macOS:** each IOKit `IOAccelerator`'s performance statistics, which any user may read. Apple silicon reports model, cores, load and the memory the GPU has in use. Temperature, power and per-process use need root, so they stay `null`.
+
 | Field | Type | |
 | --- | --- | --- |
 | `gpus[]` | array or `null` | One per GPU |
@@ -125,7 +129,7 @@ Refreshes every second.
 | `gpus[].cores` | number or `null` | GPU cores where the vendor counts them (Apple) |
 | `gpus[].utilizationPercent` | number or `null` | 0–100 |
 | `gpus[].memoryUsedBytes`, `memoryTotalBytes` | number or `null` | |
-| `gpus[].sharedMemory` | boolean or `null` | `true` when the GPU uses the machine's own memory, as on Apple silicon; its memory then counts in `/v1/live`'s memory too |
+| `gpus[].sharedMemory` | boolean or `null` | `true` when the GPU uses the machine's own memory, as on Apple silicon; its memory then counts in `/v1/live`'s memory too, and `memoryTotalBytes` is the machine's memory |
 | `gpus[].celsius`, `watts` | number or `null` | |
 | `gpus[].processes[]` | array or `null` | The processes using it, most memory first, at most 32: `name` (the executable's file name only, never its path or arguments) and `memoryBytes` |
 | `sampledAt` | number | |
